@@ -1,0 +1,55 @@
+services:
+  minio:
+    # This image can no longer be downloaded (December 2026), see the README
+    image: minio/minio:latest
+    container_name: minio
+    ports:
+      - "127.0.0.1:9000:9000" # S3 API
+      - "127.0.0.1:9001:9001" # web console
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?set it in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?set it in .env}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+
+  db:
+    image: postgres:16
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME:?set it in .env}
+      POSTGRES_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?set it in .env}
+      POSTGRES_DB: homesharing
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d homesharing"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+    volumes:
+      - dslabdb:/var/lib/postgresql/data/
+
+  spring:
+    restart: always
+    image: sp
+    build:
+      context: .
+      dockerfile: nonroot-multistage.Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/homesharing
+      MINIO_ENDPOINT: http://minio:9000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+
+volumes:
+  dslabdb:
+  minio_data:

@@ -1,0 +1,160 @@
+package gr.hua.dit.HomeSharing.controllers;
+
+import gr.hua.dit.HomeSharing.entities.*;
+//import gr.hua.dit.HomeSharing.entities.UserDetails;
+import gr.hua.dit.HomeSharing.services.*;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import java.time.LocalDate;
+
+@Controller
+@RequestMapping("/")
+public class IndexController {
+    private final HomeService homeService;
+    private UserService userService;
+    private RenterService renterService;
+    private HomeOwnerService homeOwnerService;
+    private AdministratorService administratorService;
+
+    @Value("${app.admin.email}")
+    private String adminEmail;
+
+    @Value("${app.admin.password}")
+    private String adminPassword;
+
+    @Value("${app.demo.enabled}")
+    private boolean demoEnabled;
+
+    @Value("${app.demo.password}")
+    private String demoPassword;
+
+    public IndexController(UserService userService, RenterService renterService, HomeOwnerService homeOwnerService, AdministratorService administratorService, HomeService homeService) {
+        this.userService = userService;
+        this.renterService = renterService;
+        this.homeOwnerService = homeOwnerService;
+        this.administratorService = administratorService;
+        this.homeService = homeService;
+    }
+
+    @PostConstruct
+    public void setup() {
+        System.out.println("IndexController initialized");
+
+        LocalDate birthDate = LocalDate.of(1995, 1, 1);
+
+        if (administratorService.getAdministrators().isEmpty()) {
+            if (adminPassword.isBlank()) {
+                System.out.println("No administrator exists. Set ADMIN_PASSWORD to create the first one.");
+            } else {
+                userService.registerUser(new Administrator("Admin", "Am", adminEmail, adminPassword, "0000000000", birthDate));
+            }
+        }
+
+        if (!demoEnabled || !renterService.getRenters().isEmpty()) {
+            return;
+        }
+        if (demoPassword.isBlank()) {
+            throw new IllegalStateException("DEMO_DATA is on, but DEMO_PASSWORD is empty");
+        }
+         // Creating Renters
+        User newRenter = userService.registerUser(new Renter("Anna", "Mi", "anna@example.com", demoPassword, "0000000001", birthDate));
+        User anotherRenter = userService.registerUser(new Renter("John", "Ts", "john@example.com", demoPassword, "0000000002", birthDate));
+        User thirdRenter = userService.registerUser(new Renter("Alex", "Ar", "alex@example.com", demoPassword, "0000000003", birthDate));
+        User fourthRenter = userService.registerUser(new Renter("George", "Oik", "george@example.com", demoPassword, "0000000004", birthDate));
+
+        // Creating HomeOwners
+        User firstHomeOwner = userService.registerUser(new HomeOwner("Anna", "Mi", "anna_home@example.com", demoPassword, "0000000005", birthDate, "Athens", "Downtown"));
+        User secondHomeOwner = userService.registerUser(new HomeOwner("John", "Ts", "john_home@example.com", demoPassword, "0000000006", birthDate, "Thessaloniki", "Downtown"));
+        User thirdHomeOwner = userService.registerUser(new HomeOwner("Alex", "Ar", "alex_home@example.com", demoPassword, "0000000007", birthDate, "Patra", "Downtown"));
+
+        // Creating Homes for Nikos
+        Home annaHome1 = homeOwnerService.addHomeForOwner(firstHomeOwner.getId(), new Home(new HomeCharacteristics("12 Ermou Street", "Athens", 3, 2, 120, 1, 4), 50));
+        Home annaHome2 = homeOwnerService.addHomeForOwner(firstHomeOwner.getId(), new Home(new HomeCharacteristics("34 Kifisias Avenue", "Athens", 2, 1, 80, 1, 3), 40));
+        Home annaHome3 = homeOwnerService.addHomeForOwner(firstHomeOwner.getId(), new Home(new HomeCharacteristics("56 Panepistimiou Street", "Athens", 4, 3, 140, 2, 6), 60));
+        Home annaHome4 = homeOwnerService.addHomeForOwner(firstHomeOwner.getId(), new Home(new HomeCharacteristics("78 Stadiou Street", "Athens", 3, 2, 110, 1, 5), 55));
+
+        // Creating Homes for John
+        Home johnHome1 = homeOwnerService.addHomeForOwner(secondHomeOwner.getId(), new Home(new HomeCharacteristics("78 Aristotelous Square", "Thessaloniki", 3, 2, 110, 2, 5), 55));
+        Home johnHome2 = homeOwnerService.addHomeForOwner(secondHomeOwner.getId(), new Home(new HomeCharacteristics("90 Tsimiski Street", "Thessaloniki", 2, 1, 70, 1, 2), 35));
+        Home johnHome3 = homeOwnerService.addHomeForOwner(secondHomeOwner.getId(), new Home(new HomeCharacteristics("102 Egnatia Avenue", "Thessaloniki", 5, 4, 160, 3, 8), 75));
+        Home johnHome4 = homeOwnerService.addHomeForOwner(secondHomeOwner.getId(), new Home(new HomeCharacteristics("114 Agiou Dimitriou Street", "Thessaloniki", 3, 2, 100, 1, 4), 50));
+
+        // Creating Homes for Alex
+        Home alexHome1 = homeOwnerService.addHomeForOwner(thirdHomeOwner.getId(), new Home(new HomeCharacteristics("114 Agiou Andreou Street", "Patra", 3, 2, 100, 1, 4), 50));
+        Home alexHome2 = homeOwnerService.addHomeForOwner(thirdHomeOwner.getId(), new Home(new HomeCharacteristics("126 Korinthou Street", "Patra", 2, 1, 65, 0, 3), 30));
+        Home alexHome3 = homeOwnerService.addHomeForOwner(thirdHomeOwner.getId(), new Home(new HomeCharacteristics("138 Germanou Street", "Patra", 4, 2, 140, 2, 6), 65));
+        Home alexHome4 = homeOwnerService.addHomeForOwner(thirdHomeOwner.getId(), new Home(new HomeCharacteristics("150 Riga Feraiou Street", "Patra", 3, 2, 100, 1, 4), 50));
+
+        // Accepting Home Requests
+        homeService.acceptHomeRequest(annaHome1.getId());
+        homeService.acceptHomeRequest(annaHome2.getId());
+        homeService.acceptHomeRequest(annaHome3.getId());
+        homeService.acceptHomeRequest(johnHome1.getId());
+        homeService.acceptHomeRequest(johnHome2.getId());
+        homeService.acceptHomeRequest(johnHome3.getId());
+        homeService.acceptHomeRequest(alexHome1.getId());
+        homeService.acceptHomeRequest(alexHome2.getId());
+        homeService.acceptHomeRequest(alexHome3.getId());
+        homeService.acceptHomeRequest(annaHome4.getId());
+        homeService.acceptHomeRequest(johnHome4.getId());
+        homeService.acceptHomeRequest(alexHome4.getId());
+
+        // Creating Rentals
+        Rental rental1 = new Rental(LocalDate.of(2025, 1, 5), LocalDate.of(2025, 1, 6), 5, 50);
+        renterService.rentHome(newRenter.getId(), annaHome1.getId(), rental1);
+
+        Rental rental2 = new Rental(LocalDate.of(2025, 1, 7), LocalDate.of(2025, 1, 10), 3, 90);
+        renterService.rentHome(anotherRenter.getId(), annaHome2.getId(), rental2);
+
+        Rental rental3 = new Rental(LocalDate.of(2025, 1, 2), LocalDate.of(2025, 1, 4), 5, 180);
+        renterService.rentHome(thirdRenter.getId(), annaHome3.getId(), rental3);
+
+        Rental rental4 = new Rental(LocalDate.of(2025, 1, 5), LocalDate.of(2025, 1, 6), 5, 80);
+        renterService.rentHome(fourthRenter.getId(), johnHome1.getId(), rental4);
+
+        Rental rental5 = new Rental(LocalDate.of(2025, 1, 8), LocalDate.of(2025, 1, 12), 6, 120);
+        renterService.rentHome(newRenter.getId(), johnHome2.getId(), rental5);
+
+        Rental rental6 = new Rental(LocalDate.of(2025, 2, 1), LocalDate.of(2025, 2, 5), 4, 100);
+        renterService.rentHome(anotherRenter.getId(), johnHome3.getId(), rental6);
+
+        Rental rental7 = new Rental(LocalDate.of(2025, 3, 3), LocalDate.of(2025, 3, 6), 3, 75);
+        renterService.rentHome(thirdRenter.getId(), alexHome1.getId(), rental7);
+
+        Rental rental8 = new Rental(LocalDate.of(2025, 4, 10), LocalDate.of(2025, 4, 15), 5, 85);
+        renterService.rentHome(fourthRenter.getId(), alexHome2.getId(), rental8);
+
+        Rental rental9 = new Rental(LocalDate.of(2025, 5, 1), LocalDate.of(2025, 5, 4), 3, 95);
+        renterService.rentHome(newRenter.getId(), alexHome3.getId(), rental9);
+
+        Rental rental10 = new Rental(LocalDate.of(2025, 6, 1), LocalDate.of(2025, 6, 4), 3, 95);
+        renterService.rentHome(anotherRenter.getId(), annaHome4.getId(), rental10);
+
+        Rental rental11 = new Rental(LocalDate.of(2025, 7, 1), LocalDate.of(2025, 7, 4), 3, 95);
+        renterService.rentHome(thirdRenter.getId(), johnHome4.getId(), rental11);
+
+        Rental rental12 = new Rental(LocalDate.of(2025, 8, 1), LocalDate.of(2025, 8, 4), 3, 95);
+        renterService.rentHome(fourthRenter.getId(), alexHome4.getId(), rental12);
+
+        System.out.println("IndexController setup complete");
+    }
+    
+
+    @GetMapping
+    public String home() {
+        return "redirect:/home";
+    }
+
+    @GetMapping("{id}")
+    public String getId(@PathVariable int id, Model model) {
+        model.addAttribute("id", id);
+        return "index";
+    }
+
+}
