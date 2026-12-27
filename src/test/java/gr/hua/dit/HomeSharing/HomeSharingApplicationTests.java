@@ -11,7 +11,7 @@ import gr.hua.dit.HomeSharing.services.EmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockMultipartFile;
@@ -112,10 +112,10 @@ class HomeSharingApplicationTests {
 		MockMultipartFile file = new MockMultipartFile("file", "a.txt", "text/plain", "hello".getBytes());
 		mockMvc.perform(multipart("/api/files/upload").file(file).with(csrf()))
 				.andExpect(status().is3xxRedirection())
-				.andExpect(redirectedUrlPattern("**/login"));
+				.andExpect(redirectedUrl("/login"));
 		mockMvc.perform(get("/api/files/some-key"))
 				.andExpect(status().is3xxRedirection())
-				.andExpect(redirectedUrlPattern("**/login"));
+				.andExpect(redirectedUrl("/login"));
 		verify(fileStorageService, never()).upload(any());
 	}
 

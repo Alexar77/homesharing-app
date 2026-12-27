@@ -4,7 +4,6 @@ import gr.hua.dit.HomeSharing.entities.*;
 import gr.hua.dit.HomeSharing.repositories.RoleRepository;
 import gr.hua.dit.HomeSharing.repositories.UserRepository;
 import jakarta.transaction.Transactional;
-import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;

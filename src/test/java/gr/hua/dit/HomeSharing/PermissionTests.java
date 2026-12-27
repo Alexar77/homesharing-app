@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -273,6 +273,23 @@ class PermissionTests {
 		mockMvc.perform(delete("/user/" + george.getId()).with(csrf()).with(owner(ANNA))).andExpect(status().isForbidden());
 		mockMvc.perform(delete("/renter/" + george.getId()).with(csrf()).with(owner(ANNA))).andExpect(status().isForbidden());
 		assertTrue(userRepository.findByEmail(GEORGE).isPresent());
+	}
+
+	@Test
+	void administratorCanEditUsers() throws Exception {
+		for (String[] change : new String[][]{{"alex@example.com", "/renter/edit"}, {"alex_home@example.com", "/homeowner/edit"}}) {
+			String password = userRepository.findByEmail(change[0]).orElseThrow().getPassword();
+			mockMvc.perform(userForm(change[1], change[0]).param("id", String.valueOf(idOf(change[0]))).with(admin())
+							.param("address", "Street").param("area", "Patra")
+							.with(request -> { // this form has no password field
+								request.removeParameter("password");
+								return request;
+							}))
+					.andExpect(redirectedUrl("/users"));
+			User changed = userRepository.findByEmail(change[0]).orElseThrow();
+			assertEquals("Jane", changed.getFirstName());
+			assertEquals(password, changed.getPassword());
+		}
 	}
 
 	private MockHttpServletRequestBuilder userForm(String url, String email) {
