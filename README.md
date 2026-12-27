@@ -19,7 +19,7 @@ It can also send emails, for example after registration or when a home is approv
 
 ## Built with
 
-Java 21, Spring Boot 3.4 (Security, Data JPA, Thymeleaf, Mail, Actuator), PostgreSQL 16, MinIO, Docker, Jenkins, Ansible, Kubernetes.
+Java 21, Spring Boot 4.2 (Security, Data JPA, Thymeleaf, Mail, Actuator), PostgreSQL 16, MinIO, Docker, Jenkins, Ansible, Kubernetes.
 
 ## From code to production
 
@@ -29,7 +29,7 @@ The work is split into three repositories:
 |---|---|
 | homesharing-app (this one) | The application, its Docker files and the Jenkins pipelines |
 | [homesharing-devops](https://github.com/Alexar77/homesharing-devops) | The Kubernetes files that run the application |
-| Ansible playbooks (kept privately by John) | Installation of Docker, PostgreSQL, MinIO and the application on the servers |
+| Ansible playbooks (in John's own repository) | Installation of Docker, PostgreSQL, MinIO and the application on the servers |
 
 ```mermaid
 flowchart LR
@@ -88,17 +88,29 @@ Open http://localhost:8080.
 - **Emails are off by default.** The first start and the tests used to send emails to made-up addresses. The demo data now uses `example.com`, which belongs to nobody.
 - **Files need a login.** Anyone could upload and download files before.
 - **Safer registration:** a visitor could send the ID of an existing user with the form and overwrite that user.
+- **Homes are safe from other owners:** the form for a new home accepted fields it does not show. An owner could take over the home of someone else, or approve their own home without the administrator. The registration form had the same problem.
+- **Bookings are private:** every logged-in user could see who booked a home and when. Now only its owner and the administrator can.
+- **Homes that wait for approval** are visible only to their owner and the administrator, and only the administrator sees the lists of all requests.
+- **Missing values:** a booking or a home without all its values shows the form again, with a message. A booking used to end in an error page.
+- **Updated libraries:** Spring Boot 3.4.1 is now 4.2.1.
 - The health check no longer fails when no mail server is set.
 
 ## Known limits
 
 - CSRF protection is switched off.
 - Any logged-in user who knows the key of a file can download it.
+- An owner can change an approved home without a new approval.
 - MinIO is still used, although its Docker image is gone. Replacing it is a larger change.
 
 ## Tested
 
-In December 2026, on Linux with Java 21 and with emails off: 8 automatic tests pass, and the application ran with PostgreSQL and MinIO. Checked there: the start with and without demo data, login, and uploads with and without login. The Docker files, the Jenkins pipelines and the deployments were not run again.
+In December 2026, on Linux with Java 21 and with emails off:
+
+- **All 40 test cases pass** (`./mvnw test`). `PermissionTests` checks who may see and change homes, bookings and users.
+- The application ran with PostgreSQL and MinIO, and its main pages were opened as administrator, owner, renter and visitor. A home was added, approved and booked, and the booking was accepted.
+- The [OSV](https://osv.dev) database listed no known security problems for the libraries inside the application on 27 December 2026.
+
+The Docker files, the Jenkins pipelines and the deployments were not run again.
 
 ## Team
 
