@@ -69,7 +69,7 @@ You need Java 21, a PostgreSQL 16 database named `homesharing`, and MinIO.
 3. Build and start the application:
 
    ```bash
-   sh mvnw package
+   ./mvnw package
    set -a && . ./.env && set +a
    java -jar target/HomeSharing-0.0.1-SNAPSHOT.jar
    ```
