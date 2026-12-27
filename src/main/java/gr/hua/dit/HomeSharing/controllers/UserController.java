@@ -36,8 +36,8 @@ public class UserController {
     }
 
     @InitBinder
-    public void ignoreProtectedFields(WebDataBinder binder) { // a visitor must not send the id or the roles of a user
-        binder.setDisallowedFields("id", "roles", "roles*", "registrationDate");
+    public void allowOnlyFormFields(WebDataBinder binder) { // a visitor must not set an id, roles, homes or rentals
+        binder.setAllowedFields("firstName", "lastName", "email", "password", "phoneNumber", "birthDate", "address", "area");
     }
 
     @GetMapping("/register-renter")

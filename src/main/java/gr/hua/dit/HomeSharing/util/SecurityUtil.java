@@ -25,6 +25,15 @@ public class SecurityUtil {
     }
 
 
+    /** The administrator may see everything, everybody else only what belongs to them. */
+    public static boolean isAdminOrUser(int userId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof CustomUserDetails)) {
+            return false;
+        }
+        return getLoggedInUserRoles().contains("ROLE_ADMIN") || getLoggedInUserId() == userId;
+    }
+
     public static String getLoggedInUserEmail() {
         return getLoggedInUser().getUsername();
     }

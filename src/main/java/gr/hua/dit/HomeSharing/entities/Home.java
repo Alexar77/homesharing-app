@@ -1,7 +1,9 @@
 package gr.hua.dit.HomeSharing.entities;
 
 import jakarta.persistence.*;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,9 +24,12 @@ public class Home {
 
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "characteristics_id", referencedColumnName = "id", nullable = false)
+    @Valid
+    @NotNull
     private HomeCharacteristics characteristics;
 
     @Column(name = "daily_price")
+    @NotNull
     @Min(0)
     private Integer dailyPrice;
 

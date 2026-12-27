@@ -10,6 +10,7 @@ import org.springframework.security.access.annotation.Secured;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import gr.hua.dit.HomeSharing.services.RentalService;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -38,6 +39,13 @@ public class HomeController {
         this.homeOwnerService = homeOwnerService;
     }
 
+
+    @InitBinder("home")
+    public void allowOnlyFormFields(WebDataBinder binder) { // the form must not set the owner or the approval
+        binder.setAllowedFields("id", "dailyPrice", "characteristics.address", "characteristics.area",
+                "characteristics.rooms", "characteristics.bathrooms", "characteristics.squareMeters",
+                "characteristics.floor", "characteristics.humanCapacity");
+    }
 
     @GetMapping("")
     public String getHomes(
@@ -85,6 +93,10 @@ public class HomeController {
     public String getHome(@PathVariable int id, Model model, RedirectAttributes redirectAttributes) {
         try {
             Home home = homeService.getHome(id);
+            if (!Boolean.TRUE.equals(home.getAccepted()) && !SecurityUtil.isAdminOrUser(home.getHomeOwner().getId())) {
+                redirectAttributes.addFlashAttribute("errorMessage", "This home is not available.");
+                return "redirect:/home";
+            }
             Rental rentalRequest = new Rental();
             model.addAttribute("rentalRequest", rentalRequest); // Add rental request form to the model, because you can rent a home from this page
             model.addAttribute("home", home);
@@ -96,7 +108,7 @@ public class HomeController {
         }
     }
 
-    @Secured({"ROLE_ADMIN", "ROLE_HOMEOWNER"})
+    @Secured("ROLE_ADMIN")
     @GetMapping("/pending")
     public String getPendingHomes(Model model) {
         try {
@@ -111,7 +123,7 @@ public class HomeController {
         }
     }
 
-    @Secured({"ROLE_ADMIN", "ROLE_HOMEOWNER"})
+    @Secured("ROLE_ADMIN")
     @GetMapping("/declined")
     public String getDeclinedHomes(Model model) {
         try {
@@ -140,12 +152,16 @@ public class HomeController {
     @PostMapping
     public String addHome(@Valid @ModelAttribute Home home, BindingResult bindingResult, Model model, RedirectAttributes redirectAttributes) {
         int ownerId = SecurityUtil.getLoggedInUserId();
+        // The form needs these when it is shown again
+        model.addAttribute("formTitle", "Add New Home");
+        model.addAttribute("actionUrl", "/home");
         if (bindingResult.hasErrors()) {
             model.addAttribute("errorMessage", "Invalid input.");
             return "home/home_form";
         }
         try {
-            homeOwnerService.addHomeForOwner(ownerId, home);
+            // Always a new home: an id sent with the form must not reach the home of another owner
+            homeOwnerService.addHomeForOwner(ownerId, new Home(home.getCharacteristics(), home.getDailyPrice()));
             redirectAttributes.addFlashAttribute("successMessage", "Home request sent successfully.");
             return "redirect:/home";
         } catch (Exception e) {
@@ -234,7 +250,21 @@ public class HomeController {
                            Model model,
                            RedirectAttributes redirectAttributes) {
         // Fetch home details to check human capacity
-        Home home = homeService.getHome(home_id);
+        Home home;
+        try {
+            home = homeService.getHome(home_id);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", "This home is not available.");
+            return "redirect:/home";
+        }
+
+        // Custom validation: Check that nothing is missing
+        if (rentalRequest.getStartDate() == null && !bindingResult.hasFieldErrors("startDate")) {
+            bindingResult.rejectValue("startDate", "error.startDate", "Start date is required.");
+        }
+        if (rentalRequest.getEndDate() == null && !bindingResult.hasFieldErrors("endDate")) {
+            bindingResult.rejectValue("endDate", "error.endDate", "End date is required.");
+        }
 
         // Custom validation: Check if start date is in the future
         if (rentalRequest.getStartDate() != null && rentalRequest.getStartDate().isBefore(LocalDate.now())) {
@@ -248,8 +278,12 @@ public class HomeController {
             }
         }
 
-        // Custom validation: Check if numberOfPeople exceeds home capacity
-        if (rentalRequest.getNumberOfPeople() > home.getCharacteristics().getHumanCapacity()) {
+        // Custom validation: Check if numberOfPeople is given and does not exceed home capacity
+        if (rentalRequest.getNumberOfPeople() == null || rentalRequest.getNumberOfPeople() < 1) {
+            if (!bindingResult.hasFieldErrors("numberOfPeople")) {
+                bindingResult.rejectValue("numberOfPeople", "error.numberOfPeople", "Number of people must be at least 1.");
+            }
+        } else if (rentalRequest.getNumberOfPeople() > home.getCharacteristics().getHumanCapacity()) {
             bindingResult.rejectValue("numberOfPeople", "error.numberOfPeople",
                     "Number of people cannot exceed the home capacity (" + home.getCharacteristics().getHumanCapacity() + ")");
         }
@@ -293,6 +327,11 @@ public class HomeController {
     @GetMapping("/{home_id}/rentals")
     public String getRentalsByHome(@PathVariable int home_id, Model model, RedirectAttributes redirectAttributes) {
         try {
+            // Only the owner of this home and the administrator may see who booked it
+            if (!SecurityUtil.isAdminOrUser(homeService.getHome(home_id).getHomeOwner().getId())) {
+                redirectAttributes.addFlashAttribute("errorMessage", "You don't own this home.");
+                return "redirect:/home";
+            }
             List<Rental> rentals = rentalService.getRentalsByHome(home_id);
             model.addAttribute("title", "Home Rentals");
             model.addAttribute("rentals", rentals);

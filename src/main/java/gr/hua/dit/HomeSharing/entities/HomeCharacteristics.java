@@ -22,13 +22,16 @@ public class HomeCharacteristics {
     private String area;
 
     @Min(1)
+    @NotNull
     private Integer rooms;
 
     @Min(0)
+    @NotNull
     private Integer bathrooms;
 
     @Column(name = "square_meters")
     @Min(1)
+    @NotNull
     private Integer squareMeters;
 
     @NotNull
@@ -36,6 +39,7 @@ public class HomeCharacteristics {
 
     @Column(name = "human_capacity")
     @Min(1)
+    @NotNull
     private Integer humanCapacity;
 
     public HomeCharacteristics() {
